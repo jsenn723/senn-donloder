@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>sawit</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    body {
+      margin:0; padding:20px;
+      background: linear-gradient(135deg, #0a0015, #1c0033, #3a0066);
+      color: #d8b4fe;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+    .container {
+      background: rgba(15,5,40,0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid #a78bfa66;
+      border-radius: 20px;
+      padding: 35px 25px;
+      max-width: 520px;
+      margin: 0 auto;
+      box-shadow: 0 15px 50px rgba(0,0,0,0.7);
+    }
+    h1 {
+      text-align: center;
+      font-size: 2.4rem;
+      margin-bottom: 25px;
+      background: linear-gradient(90deg, #c084fc, #a78bfa, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    input {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.15rem;
+      background: rgba(30,20,60,0.8);
+      color: #e9d5ff;
+      border: 2px solid #7c3aed;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      outline: none;
+    }
+    input:focus { border-color: #c084fc; box-shadow: 0 0 15px #c084fc66; }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+    button, .action-btn {
+      padding: 14px;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    .btn-hd {
+      background: linear-gradient(45deg, #7c3aed, #a78bfa);
+      color: white;
+    }
+    .btn-audio {
+      background: linear-gradient(45deg, #10b981, #34d399);
+      color: white;
+    }
+    .btn-enhance {
+      background: linear-gradient(45deg, #f59e0b, #fbbf24);
+      color: #111;
+      grid-column: span 2;
+    }
+    button:hover, .action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(124,58,237,0.5);
+    }
+    #result {
+      margin-top: 25px;
+      text-align: center;
+      min-height: 100px;
+    }
+    .dl-link {
+      display: inline-block;
+      margin: 12px 8px;
+      padding: 14px 30px;
+      background: #059669;
+      color: white;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: bold;
+      box-shadow: 0 5px 15px rgba(5,150,105,0.4);
+    }
+    .dl-link:hover { background: #047857; }
+    .error { color: #f87171; font-weight: bold; margin: 15px 0; }
+    .note {
+      margin-top: 30px;
+      font-size: 0.9rem;
+      opacity: 0.75;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Downloader</h1>
+
+    <input type="text" id="url" placeholder="Paste link TikTok / YT / IG / FB / X / Reddit / dll..." />
+
+    <div class="btn-grid">
+      <button class="btn-hd" onclick="download('hd')">Download HD Video</button>
+      <button class="btn-audio" onclick="download('audio')">Download Audio Only</button>
+      <button class="btn-enhance" onclick="enhanceVideo()">Enhance / Penjernih Video</button>
+    </div>
+
+    <div id="result"></div>
+
+    <div class="note">
+      Support: TikTok • YouTube • Instagram • Facebook • Twitter/X • Reddit • Pinterest • Snapchat dll<br>
+      HD = kualitas terbaik • Audio = MP3/MP4 audio • Enhance = redirect ke tool penjernih publik
+    </div>
+  </div>
+
+  <script>
+    async function download(mode) {
+      const url = document.getElementById('url').value.trim();
+      const result = document.getElementById('result');
+
+      if (!url) {
+        result.innerHTML = '<p class="error">Masukin link dulu bro 🔥</p>';
+        return;
+      }
+
+      result.innerHTML = '<p>Sedang nyari link terbaik...</p>';
+
+      try {
+        // TikTok / IG / banyak platform pake tikwm atau ssstik style
+        let apiUrl = `https://tikwm.com/api/?url=${encodeURIComponent(url)}`;
+        let res = await fetch(apiUrl);
+        let data = await res.json();
+
+        if (data.code === 0 && data.data) {
+          let link;
+          if (mode === 'hd') {
+            link = data.data.play || data.data.hdplay || data.data.wmplay;
+          } else if (mode === 'audio') {
+            link = data.data.music || data.data.play;
+          }
+
+          if (link) {
+            result.innerHTML = `
+              <p style="color:#34d399; font-weight:bold;">Dapet ${mode === 'hd' ? 'HD Video' : 'Audio'}!</p>
+              <a href="${link}" target="_blank" class="dl-link">
+                <i class="fas fa-download"></i> Download ${mode.toUpperCase()} Sekarang
+              </a>
+            `;
+            return;
+          }
+        }
+
+        // Fallback kalau gagal (banyak platform support ssstik/sssinsta)
+        let fallback = await fetch(`https://ssstik.io/abc?url=dl&${new URLSearchParams({id: url})}`, { method: 'POST' });
+        if (fallback.ok) {
+          let text = await fallback.text();
+          let match = text.match(/href="(https:\/\/[^\s"]+\.(mp4|mp3))"/i);
+          if (match && match[1]) {
+            result.innerHTML = `
+              <p style="color:#34d399; font-weight:bold;">Jalur cadangan work!</p>
+              <a href="${match[1]}" target="_blank" class="dl-link">
+                <i class="fas fa-download"></i> Download ${mode.toUpperCase()}
+              </a>
+            `;
+            return;
+          }
+        }
+
+        result.innerHTML = '<p class="error">Link ini belum ke-detect atau lagi error. Coba link lain atau refresh.</p>';
+
+      } catch (e) {
+        result.innerHTML = '<p class="error">Error: ' + e.message + '<br>Coba lagi atau ganti link.</p>';
+      }
+    }
+
+    function enhanceVideo() {
+      const url = document.getElementById('url').value.trim();
+      const result = document.getElementById('result');
+
+      if (!url) {
+        result.innerHTML = '<p class="error">Masukin link video dulu bro</p>';
+        return;
+      }
+
+      // Redirect ke tool penjernih publik yang masih work 2026 (Clideo, Kapwing, VEED, dll)
+      const enhanceLinks = [
+        `https://clideo.com/enhance-video?url=${encodeURIComponent(url)}`,
+        `https://www.kapwing.com/tools/enhance?url=${encodeURIComponent(url)}`,
+        `https://www.veed.io/tools/video-enhancer?url=${encodeURIComponent(url)}`
+      ];
+
+      result.innerHTML = `
+        <p style="color:#fbbf24; font-weight:bold;">Pilih tool penjernih:</p>
+        ${enhanceLinks.map((link, i) => `
+          <a href="${link}" target="_blank" class="dl-link" style="background:#d97706;">
+            <i class="fas fa-magic"></i> Enhance via Tool ${i+1}
+          </a><br>
+        `).join('')}
+        <p style="margin-top:15px; font-size:0.95rem; opacity:0.8;">
+          Upload video lo ke situs itu, lalu pake fitur enhance/clarify/sharpen.
+        </p>
+      `;
+    }
+
+    // Enter key buat HD
+    document.getElementById('url').addEventListener('keypress', e => {
+      if (e.key === 'Enter') download('hd');
+    });
+  </script>
+</body>
+</html>
